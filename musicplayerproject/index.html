@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Music Player</title>
+
+<style>
+
+body{
+margin:0;
+font-family:Arial;
+background:#121212;
+color:white;
+display:flex;
+height:100vh;
+}
+
+/* Sidebar */
+.sidebar{
+width:260px;
+background:#000;
+padding:20px;
+overflow-y:auto;
+}
+
+.sidebar h2{
+color:#1DB954;
+}
+
+.song{
+padding:10px;
+border-bottom:1px solid #333;
+cursor:pointer;
+}
+
+.song:hover{
+background:#1f1f1f;
+}
+
+/* Main player */
+.main{
+flex:1;
+display:flex;
+flex-direction:column;
+align-items:center;
+justify-content:center;
+}
+
+.album{
+width:250px;
+height:250px;
+border-radius:10px;
+box-shadow:0 10px 30px rgba(0,0,0,0.6);
+}
+
+.title{
+margin-top:15px;
+font-size:22px;
+}
+
+.controls button{
+background:#1DB954;
+border:none;
+padding:10px 14px;
+margin:10px;
+border-radius:50%;
+cursor:pointer;
+font-size:18px;
+}
+
+.controls button:hover{
+background:#1ed760;
+}
+
+#progress{
+width:300px;
+}
+
+.topbar{
+position:absolute;
+top:10px;
+left:300px;
+}
+
+#search{
+padding:8px;
+width:200px;
+border-radius:6px;
+border:none;
+}
+
+select{
+padding:8px;
+border-radius:6px;
+border:none;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="sidebar">
+<h2>🎧 Playlist</h2>
+<div id="playlist"></div>
+</div>
+
+<div class="main">
+
+<div class="topbar">
+<input type="text" id="search" placeholder="Search song...">
+<select id="category">
+<option value="all">All</option>
+<option value="pop">Pop</option>
+<option value="chill">Chill</option>
+<option value="instrumental">Instrumental</option>
+</select>
+</div>
+
+<img id="cover" class="album">
+<div id="title" class="title">Select a song</div>
+<input type="range" id="progress" value="0">
+
+<div class="controls">
+<button onclick="prevSong()">⏮</button>
+<button onclick="playSong()">▶</button>
+<button onclick="pauseSong()">⏸</button>
+<button onclick="nextSong()">⏭</button>
+</div>
+
+Volume
+<input type="range" id="volume" min="0" max="1" step="0.1">
+
+<audio id="audio"></audio>
+
+</div>
+
+<script>
+
+const songs = [
+{
+    title:"Mahi Mera Dil",
+    category:"pop",
+    cover:"https://picsum.photos/300?1",
+    src:"songs/Mahi Mera Dil.mp3.mp3"
+},
+{
+    title:"Kesariya",
+    category:"chill",
+    cover:"https://picsum.photos/300?2",
+    src:"songs/kesariya.mp3.mp3"
+},
+{
+    title:"Do Dil Mil Rahe Hain",
+    category:"chill",
+    cover:"https://picsum.photos/300?2",
+    src:"songs/kesariya.mp3.mp3"
+},
+{
+    title:"Tujhe Dekha To",
+    category:"chill",
+    cover:"https://picsum.photos/300?2",
+    src:"songs/kesariya.mp3.mp3"
+},
+{
+    title:"beete lamhein",
+    category:"chill",
+    cover:"https://picsum.photos/300?2",
+    src:"songs/kesariya.mp3.mp3"
+},
+{
+    title:"awarapan banjarapan",
+    category:"chill",
+    cover:"https://picsum.photos/300?2",
+    src:"songs/kesariya.mp3.mp3"
+},
+{
+    title:"zara zara",
+    category:"chill",
+    cover:"https://picsum.photos/300?2",
+    src:"songs/kesariya.mp3.mp3"
+},
+{
+    title:"deewana main tera deewana",
+    category:"chill",
+    cover:"https://picsum.photos/300?2",
+    src:"songs/kesariya.mp3.mp3"
+},
+{
+    title:"Kesariya",
+    category:"chill",
+    cover:"https://picsum.photos/300?2",
+    src:"songs/kesariya.mp3.mp3"
+},
+{
+    title:"Balam Pichkari",
+    category:"chill",
+    cover:"https://picsum.photos/300?2",
+    src:"songs/kesariya.mp3.mp3"
+},
+{
+    title:"Aayi nai",
+    category:"chill",
+    cover:"https://picsum.photos/300?2",
+    src:"songs/kesariya.mp3.mp3"
+},
+{
+    title:"Meher karo",
+    category:"chill",
+    cover:"https://www.google.com/imgres?q=aesthetic%20album%20cover%20maker&imgurl=https%3A%2F%2Fd1csarkz8obe9u.cloudfront.net%2Fposterpreviews%2Faesthetic-album-cover-design-template-c2ccf03a0f44453b1e697528951bf66d_screen.jpg%3Fts%3D1658558775&imgrefurl=https%3A%2F%2Fwww.postermywall.com%2Findex.php%2Fart%2Ftemplate%2Fc2ccf03a0f44453b1e697528951bf66d%2Faesthetic-album-cover-design-template&docid=bXCg7lfaZoz9yM&tbnid=VeRGUebk59kTiM&vet=12ahUKEwiewNzVzaKTAxWZVqQEHXlrAiEQnPAOegQIaxAB..i&w=688&h=688&hcb=2&ved=2ahUKEwiewNzVzaKTAxWZVqQEHXlrAiEQnPAOegQIaxAB",
+    src:"songs/kesariya.mp3.mp3"
+}
+]
+
+let filteredSongs = [...songs]
+let currentSong = 0
+
+const playlist = document.getElementById("playlist")
+const audio = document.getElementById("audio")
+const cover = document.getElementById("cover")
+const title = document.getElementById("title")
+const progress = document.getElementById("progress")
+
+function loadPlaylist(list){
+    playlist.innerHTML=""
+    list.forEach((song,index)=>{
+        const div = document.createElement("div")
+        div.className="song"
+        div.innerText=song.title
+        div.onclick = ()=>{
+            currentSong=index
+            playSong()
+        }
+        playlist.appendChild(div)
+    })
+}
+
+function playSong(){
+    const song = filteredSongs[currentSong]
+    audio.src = song.src
+    audio.play()
+    cover.src = song.cover
+    title.innerText = song.title
+}
+
+function pauseSong(){
+    audio.pause()
+}
+
+function nextSong(){
+    currentSong++
+    if(currentSong>=filteredSongs.length){
+        currentSong=0
+    }
+    playSong()
+}
+
+function prevSong(){
+    currentSong--
+    if(currentSong<0){
+        currentSong=filteredSongs.length-1
+    }
+    playSong()
+}
+
+/* progress bar */
+audio.addEventListener("timeupdate",()=>{
+    progress.value = (audio.currentTime/audio.duration)*100
+})
+
+progress.addEventListener("input",()=>{
+    audio.currentTime = (progress.value/100)*audio.duration
+})
+
+/* volume */
+document.getElementById("volume").addEventListener("input",function(){
+    audio.volume=this.value
+})
+
+/* search */
+document.getElementById("search").addEventListener("input",function(){
+    let text=this.value.toLowerCase()
+    filteredSongs = songs.filter(song =>
+        song.title.toLowerCase().includes(text)
+    )
+    currentSong=0
+    loadPlaylist(filteredSongs)
+})
+
+/* category */
+document.getElementById("category").addEventListener("change",function(){
+    let cat=this.value
+    if(cat==="all"){
+        filteredSongs=songs
+    } else {
+        filteredSongs = songs.filter(song => song.category===cat)
+    }
+    currentSong=0
+    loadPlaylist(filteredSongs)
+})
+
+loadPlaylist(songs)
+
+</script>
+
+</body>
+</html>
